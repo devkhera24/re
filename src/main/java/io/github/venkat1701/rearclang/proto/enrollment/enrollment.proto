@@ -1,0 +1,52 @@
+syntax="proto3";
+
+package rearclang;
+
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/empty.proto";
+import "messages/message.proto";
+
+option java_multiple_files=true;
+option java_outer_classname="Enrollment";
+option java_package="io.github.venkat1701.rearclang.grpc.enrollments";
+
+service EnrollmentService {
+  rpc EnrollIntoCourse(EnrollmentRequest) returns (EnrolledCourse);
+  rpc GetUserEnrollments(GetUserEnrollmentsRequest) returns (GetUserEnrollmentsResponse);
+  rpc UnenrollFromCourse(UnenrollmentRequest) returns (google.protobuf.Empty);
+}
+
+message EnrollmentRequest {
+  string user_id = 1;
+  string course_id = 2;
+}
+
+message EnrolledCourse {
+  string course_id = 1;
+  string title = 2;
+  string description = 3;
+  string thumbnail = 4;
+  int32 estimated_hours = 5;
+  google.protobuf.Timestamp enrolled_at = 6;
+  google.protobuf.Timestamp completed_at = 7;
+  bool completed = 8;
+  double progress_percentage = 9;
+  TopicBrief current_topic = 10;
+  SubtopicBrief current_subtopic = 11;
+  int32 completed_subtopics = 12;
+  int32 total_subtopics = 13;
+}
+
+message GetUserEnrollmentsRequest{
+  string user_id = 1;
+}
+
+message GetUserEnrollmentsResponse {
+  string user_id = 1;
+  string course_id = 2;
+}
+
+message UnenrollmentRequest {
+  string user_id = 1;
+  string course_id = 2;
+}

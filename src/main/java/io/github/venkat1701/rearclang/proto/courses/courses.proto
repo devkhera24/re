@@ -1,0 +1,99 @@
+syntax="proto3";
+
+package rearclang;
+
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/empty.proto";
+import "messages/message.proto";
+
+option java_multiple_files=true;
+option java_outer_classname="CourseServiceOuter";
+option java_package="io.github.venkat1701.rearclang.grpc.courses";
+
+service CourseService {
+  rpc CreateCourse(CreateCourseRequest) returns (Course);
+  rpc GetCourses(GetCoursesRequest) returns (GetCoursesResponse);
+  rpc GetCourse(GetCourseRequest) returns (Course);
+  rpc UpdateCourse(UpdateCourseRequest) returns (Course);
+  rpc DeleteCourse(DeleteCourseRequest) returns (Course);
+  rpc PublishCourse(PublishCourseRequest) returns (google.protobuf.Empty);
+  rpc UnpublishCourse(UnpublishCourseRequest) returns (google.protobuf.Empty);
+  rpc AddTopicToCourse(AddTopicRequest) returns (Topic);
+  rpc GetRecommendedCourses(GetRecommendedCoursesRequest) returns (GetCoursesResponse);
+  rpc GetSubtopic(GetSubtopicRequest) returns (Subtopic);
+}
+
+message Course {
+  string course_id = 1;
+  string title = 2;
+  string description = 3;
+  string thumbnail = 4;
+  bool is_published = 5;
+  google.protobuf.Timestamp created_at = 6;
+  int32 estimated_hours = 7;
+  UserBrief created_by = 8;
+  repeated TopicBrief topics = 9;
+}
+
+message CreateCourseRequest {
+  string title = 1;
+  string description = 2;
+  string thumbnail = 3;
+  int32 estimated_hours = 4;
+  string creator_id = 5;
+}
+
+message GetCoursesRequest {
+  int32 page = 1;
+  int32 size = 2;
+  string creator_id = 3;
+  bool published_only = 4;
+}
+
+message GetCoursesResponse {
+  repeated Course courses = 1;
+  int32 total_count = 2;
+  int32 page = 3;
+  int32 size = 4;
+}
+
+message GetCourseRequest {
+  string course_id = 1;
+}
+
+message UpdateCourseRequest {
+  string course_id = 1;
+  string title = 2;
+  string description = 3;
+  string thumbnail = 4;
+  int32 estimated_hours = 5;
+}
+
+message DeleteCourseRequest {
+  string course_id = 1;
+}
+
+message PublishCourseRequest {
+  string course_id = 1;
+}
+
+message UnpublishCourseRequest {
+  string course_id = 1;
+}
+
+message AddTopicRequest {
+  string course_id = 1;
+  string title = 2;
+  string description = 3;
+  int32 sequence_number = 4;
+  int32 estimated_minutes = 5;
+}
+
+message GetRecommendedCoursesRequest{
+  string user_id = 1;
+  int32 limit = 2;
+}
+
+message GetSubtopicRequest {
+  string subtopic_id = 1;
+}

@@ -1,0 +1,65 @@
+syntax="proto3";
+package rearclang;
+
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/empty.proto";
+import "messages/message.proto";
+
+
+option java_multiple_files=true;
+option java_outer_classname="Progress";
+option java_package="io.github.venkat1701.rearclang.grpc.progress";
+
+service ProgressService{
+  rpc MarkSubtopicCompleted(MarkSubtopicCompletedRequest) returns (google.protobuf.Empty);
+  rpc UpdateTimeSpent(UpdateTimeSpentRequest) returns (google.protobuf.Empty);
+  rpc GetCompletedSubtopics(GetCompletedSubtopicsRequest) returns (GetCompletedSubtopicsResponse);
+  rpc GetCourseProgress(GetCourseProgressRequest) returns (CourseProgress);
+  rpc CalculateCompletionPercentage(CalculateCompletionRequest) returns (CompletionPercentageResponse);
+}
+
+message MarkSubtopicCompletedRequest {
+  string user_id = 1;
+  string subtopic_id = 2;
+  google.protobuf.Timestamp completed_at = 3;
+}
+
+message UpdateTimeSpentRequest  {
+  string user_id = 1;
+  string subtopic_id = 2;
+  int32 time_spent_seconds = 3;
+}
+
+message GetCompletedSubtopicsRequest {
+  string user_id = 1;
+  string course_id = 2;
+}
+
+message GetCompletedSubtopicsResponse {
+  repeated Subtopic completed_subtopics = 1;
+}
+
+message GetCourseProgressRequest {
+  string user_id = 1;
+  string course_id = 2;
+}
+
+message CourseProgress {
+  string user_id = 1;
+  string course_id = 2;
+  bool is_completed = 3;
+  double progress_percentage = 4;
+  google.protobuf.Timestamp completed_at = 5;
+  string current_topic_id = 6;
+  string current_subtopic_id = 7;
+}
+
+message CalculateCompletionRequest {
+  string user_id = 1;
+  string course_id = 2;
+}
+
+message CompletionPercentageResponse {
+  double completion_percentage = 1;
+}
+

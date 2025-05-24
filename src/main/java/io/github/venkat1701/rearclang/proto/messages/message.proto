@@ -1,0 +1,49 @@
+syntax="proto3";
+import "google/protobuf/empty.proto";
+import "google/protobuf/timestamp.proto";
+
+option java_package="io.github.venkat1701.rearclang.grpc.messages";
+option java_outer_classname="Messages";
+option java_multiple_files=true;
+
+message UserBrief {
+  string user_id = 1;
+  string email = 2;
+}
+
+message TopicBrief {
+  string topic_id = 1;
+  string title = 2;
+  int32 sequence_number = 3;
+  int32 estimated_minutes = 4;
+  repeated SubtopicBrief subtopics = 5;
+}
+
+message Topic {
+  string topic_id = 1;
+  string title = 2;
+  string description = 3;
+  int32 sequence_number = 4;
+  int32 estimated_minutes = 5;
+  repeated Subtopic subtopics = 6;
+  string course_id = 7;
+}
+
+message SubtopicBrief {
+  string id = 1;
+  string title = 2;
+  int32 seq_no = 3;
+}
+
+message Subtopic {
+  string id = 1;
+  string title = 2;
+  string description = 3;
+  int32 seq_no = 4;
+  int32 estimated_minutes = 5;
+  string content = 6;
+  string summary = 7;
+  string notes = 8;
+  string topic_id = 9;
+  bool is_completed = 10;
+}

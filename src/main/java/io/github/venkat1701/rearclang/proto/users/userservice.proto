@@ -1,0 +1,74 @@
+syntax="proto3";
+
+package rearclang;
+
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/empty.proto";
+import "enrollment/enrollment.proto";
+
+option java_multiple_files=true;
+option java_outer_classname="UserServiceOuter";
+option java_package="io.github.venkat1701.rearclang.grpc.userservice";
+
+service UserService {
+  rpc RegisterUser(UserRegistrationRequest) returns (User);
+  rpc GetUser(GetUserRequest) returns (User);
+  rpc UpdateUser(UpdateUserRequest) returns (User);
+  rpc DeleteUser(DeleteUserRequest) returns (User);
+  rpc UpdateLearningPreferences(UpdateLearningPreferencesRequest) returns (google.protobuf.Empty);
+  rpc GetUserDashbooard(GetUserDashboardRequest) returns (UserProgressDashboard);
+}
+
+message UserRegistrationRequest {
+  string email = 1;
+  string password = 2;
+  string role = 3;
+  LearningPreference learning_preference = 4;
+}
+
+message User{
+  string user_id = 1;
+  string email = 2;
+  string role = 3;
+  google.protobuf.Timestamp created_at = 4;
+  LearningPreference learning_preference = 5;
+}
+
+message LearningPreference {
+  int32 preferred_duration_hours = 1;
+  string learning_style = 2;
+  repeated string preferred_topics = 3;
+}
+
+message GetUserRequest {
+  string user_id = 1;
+}
+
+message UpdateUserRequest {
+  string user_id = 1;
+  string email = 2;
+  string role = 3;
+  LearningPreference learning_preference = 4;
+}
+
+message DeleteUserRequest {
+  string user_id = 1;
+}
+
+message UpdateLearningPreferencesRequest {
+  string user_id = 1;
+  LearningPreference learning_preference = 2;
+}
+
+message GetUserDashboardRequest {
+  string user_id = 1;
+}
+
+message UserProgressDashboard {
+  string user_id = 1;
+  string email = 2;
+  repeated EnrolledCourse enrolled_courses = 3;
+  int32 total_courses_enrolled = 4;
+  int32 total_courses_completed = 5;
+  double average_progress_percentage = 6;
+}
