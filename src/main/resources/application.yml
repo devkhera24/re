@@ -1,0 +1,77 @@
+server:
+  port: 8081
+
+spring:
+  security:
+    oauth2:
+      client:
+        registration:
+          external:
+            provider: ${KEYCLOAK_EXTERNAL_CLIENT_REGISTRATION}
+            client-name: ${KEYCLOAK_EXTERNAL_CLIENT_REGISTRATION_CLIENT_NAME}
+            client-id: ${KEYCLOAK_EXTERNAL_CLIENT_REGISTRATION_CLIENT_ID}
+            client-secret: ${CLIENT_SECRET}
+            scope:
+              - openid
+              - offline_access
+              - profile
+            authorization-grant-type: authorization_code
+            redirect-uri: "{baseUrl}/login/oauth2/code/{registrationId}"
+          google:
+            client-id: ${GOOGLE_CLIENT_ID}
+            client-secret: ${GOOGLE_CLIENT_SECRET}
+            scope:
+              - openid
+              - profile
+              - email
+            authorization-grant-type: authorization_code
+            redirect-uri: "{baseUrl}/login/oauth2/code/google"
+        provider:
+          external:
+            issuer-uri: ${KEYCLOAK_ISSUER_URI}
+            authorization-uri: ${KEYCLOAK_AUTHORIZATION_URI}
+            token-uri: ${KEYCLOAK_TOKEN_URI}
+            user-info-uri: ${KEYCLOAK_USER_INFO_URI}
+            jwk-set-uri: ${KEYCLOAK_JWK_SET_URI}
+            user-name-attribute: ${KEYCLOAK_USER_NAME_ATTRIBUTE}
+          google:
+            authorization-uri: ${GOOGLE_AUTHORIZATION_URI}
+            token-uri: ${GOOGLE_TOKEN_URI}
+            user-info-uri: ${GOOGLE_USER_INFO_URI}
+            jwk-set-uri: ${GOOGLE_JWK_URI}
+            user-name-attribute: ${GOOGLE_USER_NAME_ATTRIBUTE}
+  datasource:
+    driver-class-name: org.postgresql.Driver
+    url: jdbc:postgresql://localhost:5432/rearctestingserver1
+    username: postgres
+    password: tagmahal0
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+
+jwt:
+  secret: ${JWT_SECRET}
+  access-token:
+    expiration: 900  # in seconds
+  refresh-token:
+    expiration: 604800  # in seconds (7 days)
+
+user-tiers:
+  free:
+    token-validity: ${FREE_TOKEN_VALIDITY}
+  premium:
+    token-validity: ${PREMIUM_TOKEN_VALIDITY}
+  enterprise:
+    token-validity: ${ENTERPRISE_TOKEN_VALIDITY}
+
+grpc:
+  server:
+    port: 9090
+
+keycloak:
+  realm: ${KEYCLOAK_REALM}
+  auth-server-url: ${KEYCLOAK_AUTH_SERVER_URL}
+  resource: ${KEYCLOAK_RESOURCE}
+  credentials:
+    secret: ${KEYCLOAK_CLIENT_SECRET}
