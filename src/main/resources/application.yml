@@ -1,16 +1,46 @@
 server:
-  port: 8081
+  port: ${SERVER_PORT:8081}
 
 spring:
+  application:
+    name: ${SPRING_APPLICATION_NAME:rearc-lang}
+  
+  datasource:
+    url: jdbc:postgresql://${DATABASE_HOST:localhost}:${DATABASE_PORT:5432}/${DATABASE_NAME:rearctestingserver1}
+    username: ${DATABASE_USERNAME:postgres}
+    password: ${DATABASE_PASSWORD:tagmahal0}
+    driver-class-name: org.postgresql.Driver
+  
+  jpa:
+    hibernate:
+      ddl-auto: ${DDL_AUTO:update}
+    show-sql: ${SHOW_SQL:false}
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: true
+  
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      timeout: 2000ms
+      jedis:
+        pool:
+          max-active: 8
+          max-idle: 8
+          min-idle: 0
+  
   security:
     oauth2:
       client:
         registration:
           external:
-            provider: ${KEYCLOAK_EXTERNAL_CLIENT_REGISTRATION}
-            client-name: ${KEYCLOAK_EXTERNAL_CLIENT_REGISTRATION_CLIENT_NAME}
-            client-id: ${KEYCLOAK_EXTERNAL_CLIENT_REGISTRATION_CLIENT_ID}
-            client-secret: ${CLIENT_SECRET}
+            provider: ${KEYCLOAK_EXTERNAL_CLIENT_REGISTRATION:external}
+            client-name: ${KEYCLOAK_EXTERNAL_CLIENT_REGISTRATION_CLIENT_NAME:External-client}
+            client-id: ${KEYCLOAK_EXTERNAL_CLIENT_REGISTRATION_CLIENT_ID:external-client}
+            client-secret: ${KEYCLOAK_CLIENT_SECRET}
             scope:
               - openid
               - offline_access
@@ -33,45 +63,50 @@ spring:
             token-uri: ${KEYCLOAK_TOKEN_URI}
             user-info-uri: ${KEYCLOAK_USER_INFO_URI}
             jwk-set-uri: ${KEYCLOAK_JWK_SET_URI}
-            user-name-attribute: ${KEYCLOAK_USER_NAME_ATTRIBUTE}
+            user-name-attribute: ${KEYCLOAK_USER_NAME_ATTRIBUTE:preferred_username}
           google:
-            authorization-uri: ${GOOGLE_AUTHORIZATION_URI}
-            token-uri: ${GOOGLE_TOKEN_URI}
-            user-info-uri: ${GOOGLE_USER_INFO_URI}
-            jwk-set-uri: ${GOOGLE_JWK_URI}
-            user-name-attribute: ${GOOGLE_USER_NAME_ATTRIBUTE}
-  datasource:
-    driver-class-name: org.postgresql.Driver
-    url: jdbc:postgresql://localhost:5432/rearctestingserver1
-    username: postgres
-    password: tagmahal0
-  jpa:
-    hibernate:
-      ddl-auto: update
-    show-sql: false
+            authorization-uri: ${GOOGLE_AUTHORIZATION_URI:https://accounts.google.com/o/oauth2/v2/auth}
+            token-uri: ${GOOGLE_TOKEN_URI:https://oauth2.googleapis.com/token}
+            user-info-uri: ${GOOGLE_USER_INFO_URI:https://www.googleapis.com/oauth2/v3/userinfo}
+            jwk-set-uri: ${GOOGLE_JWK_URI:https://www.googleapis.com/oauth2/v3/certs}
+            user-name-attribute: ${GOOGLE_USER_NAME_ATTRIBUTE:sub}
+keycloak:
+  auth-server-url: ${KEYCLOAK_AUTH_SERVER_URL:http://localhost:8080}
+  realm: ${KEYCLOAK_REALM:External}
+  resource: ${KEYCLOAK_RESOURCE:external-client}
+  credentials:
+    secret: ${KEYCLOAK_CLIENT_SECRET}
+  use-resource-role-mappings: true
+  bearer-only: true
 
 jwt:
-  secret: ${JWT_SECRET}
+  secret: ${JWT_SECRET:mySecretKey123456789012345678901234567890}
   access-token:
-    expiration: 900  # in seconds
+    expiration: ${JWT_ACCESS_TOKEN_EXPIRATION:900} # 15 minutes in seconds
   refresh-token:
-    expiration: 604800  # in seconds (7 days)
+    expiration: ${JWT_REFRESH_TOKEN_EXPIRATION:604800} # 7 days in seconds
 
 user-tiers:
   free:
-    token-validity: ${FREE_TOKEN_VALIDITY}
+    token-validity: ${FREE_TIER_TOKEN_VALIDITY:900} # 15 minutes
   premium:
-    token-validity: ${PREMIUM_TOKEN_VALIDITY}
+    token-validity: ${PREMIUM_TIER_TOKEN_VALIDITY:3600} # 1 hour
   enterprise:
-    token-validity: ${ENTERPRISE_TOKEN_VALIDITY}
+    token-validity: ${ENTERPRISE_TIER_TOKEN_VALIDITY:10800} # 3 hours
 
 grpc:
   server:
-    port: 9090
+    port: ${GRPC_PORT:9090}
+    enable-reflection: ${GRPC_REFLECTION:true}
+  client:
+    GLOBAL:
+      negotiation-type: plaintext
 
-keycloak:
-  realm: ${KEYCLOAK_REALM}
-  auth-server-url: ${KEYCLOAK_AUTH_SERVER_URL}
-  resource: ${KEYCLOAK_RESOURCE}
-  credentials:
-    secret: ${KEYCLOAK_CLIENT_SECRET}
+
+logging:
+  level:
+    io.github.venkat1701.rearclang: ${LOG_LEVEL:INFO}
+    org.springframework.security: ${SECURITY_LOG_LEVEL:DEBUG}
+    io.grpc: ${GRPC_LOG_LEVEL:INFO}
+  pattern:
+    console: "%d{HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n"
