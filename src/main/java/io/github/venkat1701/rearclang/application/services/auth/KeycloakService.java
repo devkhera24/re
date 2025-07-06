@@ -13,8 +13,11 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.stereotype.Service;
 
-import io.github.venkat1701.rearclang.domain.auth.UserProfile;
 
+import io.github.venkat1701.rearclang.domain.auth.UserProfile;
+import lombok.extern.slf4j.Slf4j;
+
+@Slf4j
 @Service
 public class KeycloakService {
 
@@ -38,19 +41,40 @@ public class KeycloakService {
             String name = getAttribute(oAuth2User, "name");
             String picture = getAttribute(oAuth2User, "picture");
 
-            List<String> roles = extractUserRoles(oAuth2User);
+            String provider = determineProvider(oAuth2User);
+            log.info("Processing OAuth2 user from provider: {}", provider);
+
+            if(email == null || email.isEmpty()) {
+                throw new RuntimeException("Email is required for user profile");
+            }
+            List<String> roles = extractUserRoles(oAuth2User, provider);
             String tier = this.userTierService.getUserTier(email);
 
             return UserProfile.builder()
                 .email(email)
-                .name(name)
+                .name(name != null && !name.isEmpty() ? name : extractNameFromEmail(email))
                 .picture(picture)
                 .roles(roles)
                 .tier(tier)
                 .build();
         } catch(Exception e) {
+            log.error("Failed to extract user profile: {}", e.getMessage(), e);
             throw new RuntimeException("Failed to extract user profile", e);
         }
+    }
+
+    private String determineProvider(OAuth2User oAuth2User) {
+        if(oAuth2User.getAttributes().containsKey("sub") &&
+        oAuth2User.getAttributes().containsKey("iss") && oAuth2User.getAttributes().get("iss").toString().contains("accounts.google.com")) {
+            return "google";
+        }
+
+        if (oAuth2User.getAttributes().containsKey("realm_access") ||
+            oAuth2User.getAttributes().containsKey("preferred_username")) {
+            return "keycloak";
+        }
+
+        return "external";
     }
 
     private String getAttribute(OAuth2User oAuth2User, String attribute) {
@@ -58,8 +82,14 @@ public class KeycloakService {
         return attributeValue == null ? "" : attributeValue.toString();
     }
 
-    private List<String> extractUserRoles(OAuth2User oAuth2User) {
+    @SuppressWarnings("unchecked")
+    private List<String> extractUserRoles(OAuth2User oAuth2User, String provider) {
         try {
+            if("google".equals(provider)) {
+                return List.of("USER");
+            }
+
+            // keycloak or external provider roles
             Map<String, Object> realmAccess = (Map<String, Object>) oAuth2User.getAttributes().get("realm_access");
             if(realmAccess != null && realmAccess.containsKey("roles")) {
                 List<String> roles = (List<String>) realmAccess.get("roles");
@@ -68,10 +98,22 @@ public class KeycloakService {
                     .collect(Collectors.toList());
             }
 
-            return Arrays.asList("USER");
+            // resolving to resource_access if realm_access is unavailable
+            Map<String, Object> resourceAccess = (Map<String, Object>) oAuth2User.getAttributes().get("resource_access");
+            if(resourceAccess != null && resourceAccess.containsKey(clientId)) {
+                Map<String, Object> clientAccess = (Map<String, Object>) resourceAccess.get(clientId);
+                if(clientAccess != null && clientAccess.containsKey("roles")) {
+                    List<String> roles = (List<String>) clientAccess.get("roles");
+                    return roles.stream()
+                        .filter(role -> !isKeycloakSystemRole(role))
+                        .collect(Collectors.toList());
+                }
+            }
+
+            return List.of("USER");
         } catch(Exception e) {
-            System.out.println("Could not extract user roles");
-            return Arrays.asList("USER");
+            log.warn("Could not extract user roles: {}", e.getMessage(), e);
+            return List.of("USER");
         }
     }
 
@@ -79,12 +121,20 @@ public class KeycloakService {
         Set<String> systemRoles = Set.of(
             "offline_access",
             "uma_authorization",
-            "default-roles-"+realm
+            "default-roles-" + realm,
+            "account",
+            "manage-account",
+            "manage-account-links",
+            "view-profile"
         );
         return systemRoles.contains(role);
     }
 
     public List<String> getUserRolesFromKeyCloak(String userId) {
+        if(userId == null || userId.isEmpty()) {
+            log.warn("User ID is null or empty");
+            return List.of("USER");
+        }
         try(Keycloak keycloak = createKeycloakAdminClient()) {
             UserRepresentation user = keycloak.realm(realm)
                 .users()
@@ -102,9 +152,56 @@ public class KeycloakService {
                 .filter(role -> !isKeycloakSystemRole(role))
                 .collect(Collectors.toList());
         } catch(Exception e) {
-            System.out.println("Error fetching useer roles from the Keycloak");
+            log.error("Error fetching user roles from Keycloak for user {}: {}", userId, e.getMessage());
             return Arrays.asList("USER");
         }
+    }
+
+    public boolean validateUserWithKeycloak(String email, String password) {
+        if(email == null || email.isEmpty() || password == null || password.isEmpty()) {
+            return false;
+        }
+
+        try {
+            Keycloak userKeycloak = KeycloakBuilder.builder()
+                .serverUrl(keycloakServerUrl)
+                .realm(realm)
+                .clientId(clientId)
+                .clientSecret(clientSecret)
+                .username(email)
+                .password(password)
+                .grantType("password")
+                .build();
+
+            String token = userKeycloak.tokenManager().getAccessTokenString();
+            return token != null && !token.isEmpty();
+        } catch(Exception e) {
+            log.warn("Failed to validate user credentials with Keycloak: {}", e.getMessage());
+            return false;
+        }
+    }
+
+    public UserRepresentation getUserFromKeycloak(String email) {
+        if(email == null || email.isEmpty()) {
+            return null;
+        }
+        try(Keycloak keycloak = createKeycloakAdminClient()) {
+            List<UserRepresentation> users = keycloak.realm(realm)
+                .users()
+                .search(email, 0, 1);
+
+            return users.isEmpty() ? null : users.get(0);
+        } catch(Exception e) {
+            log.error("Error fetching user from Keycloak: {}", e.getMessage());
+            return null;
+        }
+    }
+
+    private String extractNameFromEmail(String email) {
+        if (email == null || !email.contains("@")) {
+            return "User";
+        }
+        return email.split("@")[0];
     }
 
     private Keycloak createKeycloakAdminClient() {
